@@ -1,5 +1,4 @@
-import { Wind, Droplets, Eye, Gauge, Thermometer, ArrowDown, X, ChevronUp } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface WeatherDetailsProps {
   location: { lat: number; lng: number; name: string } | null;
@@ -7,106 +6,80 @@ interface WeatherDetailsProps {
 }
 
 export function WeatherDetails({ location, currentTime }: WeatherDetailsProps) {
-  const [isVisible, setIsVisible] = useState(true);
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [isVisible, setIsVisible] = useState(true); // Trạng thái ẩn/hiện
+  
+  const OWM_KEY = "e6a9ac520f15ef26ef5a4d86d1006ce9";
 
-  if (!location) {
-    return null;
-  }
+  useEffect(() => {
+    if (!location) return;
+    setLoading(true);
+    fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${location.lat}&lon=${location.lng}&units=metric&appid=${OWM_KEY}`)
+      .then(res => res.json())
+      .then(weather => {
+        setData(weather);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, [location]);
 
-  // Mock weather data - in a real app, this would come from an API
-  const weatherData = {
-    temperature: 22,
-    feelsLike: 20,
-    windSpeed: 12,
-    windDirection: 'NE',
-    humidity: 65,
-    pressure: 1013,
-    visibility: 10,
-    precipitation: 0,
-    uvIndex: 5,
-    dewPoint: 15,
-  };
+  if (!location || !data) return null;
 
-  const weatherDetails = [
-    { icon: Wind, label: 'Wind', value: `${weatherData.windSpeed} km/h ${weatherData.windDirection}` },
-    { icon: Droplets, label: 'Humidity', value: `${weatherData.humidity}%` },
-    { icon: Gauge, label: 'Pressure', value: `${weatherData.pressure} hPa` },
-    { icon: Eye, label: 'Visibility', value: `${weatherData.visibility} km` },
-    { icon: Thermometer, label: 'Feels Like', value: `${weatherData.feelsLike}°C` },
-    { icon: ArrowDown, label: 'Dew Point', value: `${weatherData.dewPoint}°C` },
-  ];
-
+  // Nếu đang ẩn, chỉ hiển thị nút "Hiện" nhỏ gọn
   if (!isVisible) {
     return (
-      <button
+      <button 
         onClick={() => setIsVisible(true)}
-        className="absolute bottom-20 right-4 z-[1000] bg-[#1e1e2e]/95 backdrop-blur-sm border border-white/10 rounded-lg shadow-2xl p-3 text-white hover:bg-[#252538] transition-colors"
-        title="Show Weather Details"
+        className="absolute right-6 bottom-32 z-[1001] bg-[#232732]/90 p-3 rounded-full border border-white/10 text-white hover:bg-blue-600 transition-all shadow-xl"
+        title="Hiện chi tiết"
       >
-        <ChevronUp className="w-5 h-5" />
+        📊
       </button>
     );
   }
 
   return (
-    <div className="absolute bottom-20 right-4 z-[1000] w-80 bg-[#1e1e2e]/95 backdrop-blur-sm border border-white/10 rounded-lg shadow-2xl overflow-hidden">
-      <div className="p-4 border-b border-white/10 flex items-start justify-between">
-        <div className="flex-1">
-          <h2 className="text-lg text-white mb-1">{location.name}</h2>
-          <p className="text-sm text-gray-400">
-            {currentTime.toLocaleString('en-US', {
-              weekday: 'long',
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-            })}
-          </p>
-        </div>
-        <button
-          onClick={() => setIsVisible(false)}
-          className="text-gray-400 hover:text-white transition-colors p-1 hover:bg-white/10 rounded"
-          title="Hide Weather Details"
-        >
-          <X className="w-5 h-5" />
-        </button>
+    /* Thay đổi: bottom-32 để nằm trên thanh Timeline và right-6 để vào góc phải */
+    <div className="absolute right-6 bottom-32 w-80 bg-[#232732]/90 backdrop-blur-md border border-white/10 rounded-2xl p-5 text-white z-[1001] shadow-2xl transition-all">
+      
+      {/* Nút Đóng (Ẩn) */}
+      <button 
+        onClick={() => setIsVisible(false)}
+        className="absolute top-3 right-3 text-gray-400 hover:text-white text-lg"
+      >
+        ✕
+      </button>
+
+      <div className="mb-3">
+        <h2 className="text-lg font-bold truncate pr-6">{location.name}</h2>
+        <p className="text-[10px] text-gray-400">{currentTime.toLocaleString()}</p>
       </div>
 
-      <div className="p-4 border-b border-white/10">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-5xl text-white mb-1">
-              {weatherData.temperature}°
-            </div>
-            <div className="text-sm text-gray-400">Partly Cloudy</div>
-          </div>
-          <div className="text-6xl">🌤️</div>
+      <div className="flex items-center gap-4 mb-4">
+        <div className="text-4xl font-bold">{Math.round(data.main.temp)}°</div>
+        <div className="flex flex-col">
+          <span className="text-sm capitalize font-medium">{data.weather[0].description}</span>
+          <span className="text-xl">🌤️</span>
         </div>
       </div>
 
-      <div className="p-4 grid grid-cols-2 gap-3">
-        {weatherDetails.map((detail) => {
-          const Icon = detail.icon;
-          return (
-            <div
-              key={detail.label}
-              className="bg-white/5 rounded-lg p-3 border border-white/5"
-            >
-              <div className="flex items-center gap-2 mb-1">
-                <Icon className="w-4 h-4 text-blue-400" />
-                <span className="text-xs text-gray-400">{detail.label}</span>
-              </div>
-              <div className="text-sm text-white">{detail.value}</div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="p-4 border-t border-white/10">
-        <div className="flex items-center justify-between text-xs text-gray-400">
-          <span>Updated 5 minutes ago</span>
-          <span>UV Index: {weatherData.uvIndex}</span>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="bg-white/5 p-2.5 rounded-xl border border-white/5">
+          <p className="text-[9px] text-gray-400 uppercase">Gió</p>
+          <p className="text-xs font-semibold">{data.wind.speed} m/s</p>
+        </div>
+        <div className="bg-white/5 p-2.5 rounded-xl border border-white/5">
+          <p className="text-[9px] text-gray-400 uppercase">Độ ẩm</p>
+          <p className="text-xs font-semibold">{data.main.humidity}%</p>
+        </div>
+        <div className="bg-white/5 p-2.5 rounded-xl border border-white/5">
+          <p className="text-[9px] text-gray-400 uppercase">Áp suất</p>
+          <p className="text-xs font-semibold">{data.main.pressure} hPa</p>
+        </div>
+        <div className="bg-white/5 p-2.5 rounded-xl border border-white/5">
+          <p className="text-[9px] text-gray-400 uppercase">Tầm nhìn</p>
+          <p className="text-xs font-semibold">{data.visibility / 1000} km</p>
         </div>
       </div>
     </div>
