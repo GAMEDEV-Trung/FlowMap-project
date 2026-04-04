@@ -1,0 +1,9 @@
+@import './fonts.css';
+@import './tailwind.css';
+@import './theme.css';
+@import './leaflet.css';
+
+/* Làm mượt các lớp thời tiết tĩnh từ OWM */
+.smooth-weather-layer {
+  filter: blur(3px) contrast(1.2) saturate(1.5);
+}
