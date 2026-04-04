@@ -1,5 +1,6 @@
 
-  # Windy UI Clone
+  # FlowMap
+  
 
   This is a code bundle for Windy UI Clone. The original project is available at https://www.figma.com/design/StBOtdbRXD1xMu1UnrdqIJ/Windy-UI-Clone.
 
